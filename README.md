@@ -1,6 +1,6 @@
 # Denuncias · PHP con MVC
 
-[![Pruebas](https://github.com/Fred2605/Fredy_Huatay_PL/actions/workflows/pruebas.yml/badge.svg)](https://github.com/Fred2605/Fredy_Huatay_PL/actions/workflows/pruebas.yml)
+[![Pruebas](https://github.com/Fred2605/denuncias-php-mvc/actions/workflows/pruebas.yml/badge.svg)](https://github.com/Fred2605/denuncias-php-mvc/actions/workflows/pruebas.yml)
 
 Sistema web para que una municipalidad registre las denuncias de los vecinos (un bache, un semáforo malogrado, ruido) y siga cada una hasta resolverla. Está escrito en PHP sin framework, con un MVC propio, PDO y MySQL. La interfaz usa AdminLTE y DataTables.
 
