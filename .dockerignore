@@ -1,0 +1,10 @@
+.git
+.github
+.phpunit.cache
+.phpunit.result.cache
+docs
+scripts
+tests
+vendor
+*.sqlite
+.env

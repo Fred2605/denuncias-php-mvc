@@ -1,34 +1,18 @@
-<?php 
+<?php
 
-function validarControlador($controlador){
-    $nombreControlador = $controlador;
-    $fileControlador = "controllers/".$nombreControlador.".php";
+declare(strict_types=1);
 
-    if(!is_file($fileControlador)){
-        return "";
-    }else{
-        require_once $fileControlador;
-        $control = new $nombreControlador();
-        return $control;
-    }
-}
-function validarAccion($controlador, $accion, $id=null){
-    if($controlador!=""){
-        if(isset($accion) && method_exists($controlador, $accion)){
-            
-            if ($id == null) {
-                $controlador->$accion();
-            } else {
-                $controlador->$accion($id);
-            }
-        }else{
-            require_once "";
-        }
-    }else{
-        require_once "";
-
-    }
-}
-
-
-?>
+/**
+ * Las únicas acciones que se pueden pedir: método HTTP => [?a= => método del controlador].
+ * Todo lo que modifica datos es POST (y lleva token CSRF).
+ */
+return [
+    'GET' => [
+        'index' => 'index',
+    ],
+    'POST' => [
+        'registrar' => 'registrar',
+        'actualizar' => 'actualizar',
+        'eliminar' => 'eliminar',
+    ],
+];

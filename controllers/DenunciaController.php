@@ -1,71 +1,87 @@
 <?php
-class DenunciaController{
-    protected $denuncias;
-    
-    
-    public function __construct(){
-        require_once ("models/DenunciaModel.php");  
-        $this->denuncias = new DenunciaModel();
+
+declare(strict_types=1);
+
+final class DenunciaController
+{
+    public function __construct(
+        private readonly DenunciaModel $modelo,
+        private readonly Flash $flash,
+    ) {
     }
 
-    public function index(){
-        $data["titulo"] = "GESTION DE DENUNCIAS";
-        $data["categorias"] = $this->denuncias->getDenuncia();
-
-        require_once "views/denuncia.php";
-    }
-    public function registrarDenuncia() {
-        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            $data = [
-                'titulo' => $_POST['titulo'],
-                'descripcion' => $_POST['descripcion'],
-                'ubicacion' => $_POST['ubicacion'],
-                'estado' => $_POST["estado"],  
-                'ciudadano' => $_POST['ciudadano'],
-                'telefono_ciudadano' => $_POST['telefono_ciudadano'],
-            ];
-            if ($this->denuncias->addDenuncia($data)) {
-                header("Location: index.php");
-                exit(); 
-            } else {
-                echo "ERROR DE REGISTRO";
-            }
+    public function index(array $consulta): Respuesta
+    {
+        $estado = $consulta['estado'] ?? null;
+        if (!is_string($estado) || !array_key_exists($estado, DenunciaModel::ESTADOS)) {
+            $estado = null;
         }
-    }
-    
-    public function actualizarDenuncia() {
-        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            $data = [
-                'id' => $_POST['id'],
-                'titulo' => $_POST['titulo'],
-                'descripcion' => $_POST['descripcion'],
-                'ubicacion' => $_POST['ubicacion'],
-                'estado' => $_POST['estado'],
-                'ciudadano' => $_POST['ciudadano'],
-                'telefono_ciudadano' => $_POST['telefono_ciudadano'],
-            ];
-            
 
-            if($this->denuncias->updDenuncia($data)) {
-                header('location: index.php');
-            }
-            else{
-                echo 'ERROR DE ACTUALIZACION';
-            }
+        return Respuesta::vista('denuncias', [
+            'denuncias' => $this->modelo->listar($estado),
+            'conteo' => $this->modelo->contarPorEstado(),
+            'estadoFiltro' => $estado,
+            'flash' => $this->flash->tomar(),
+        ]);
+    }
+
+    public function registrar(array $formulario): Respuesta
+    {
+        ['datos' => $datos, 'errores' => $errores] = ValidadorDenuncia::validar($formulario);
+        if ($errores) {
+            $this->flash->error('Revisa los datos de la denuncia.', $errores, $datos, 'registrar');
+            return Respuesta::redireccion('index.php');
         }
-    }
-    public function eliminarDenuncia($id) {
 
-        if ($id > 0 && $this->denuncias->delDenuncia($id)) {
-            header("Location: index.php");
-            exit(); 
+        $id = $this->modelo->registrar($datos);
+        $this->flash->exito("Denuncia #$id registrada.");
+        return Respuesta::redireccion('index.php');
+    }
+
+    public function actualizar(array $formulario): Respuesta
+    {
+        $id = self::id($formulario);
+        if ($id === null) {
+            return self::solicitudInvalida();
+        }
+
+        ['datos' => $datos, 'errores' => $errores] = ValidadorDenuncia::validar($formulario);
+        if ($errores) {
+            $this->flash->error('Revisa los datos de la denuncia.', $errores, $datos + ['id' => $id], 'actualizar');
+        } elseif ($this->modelo->actualizar($id, $datos)) {
+            $this->flash->exito("Denuncia #$id actualizada.");
         } else {
-            exit("ERROR DE ELIMINACION");
+            $this->flash->error("La denuncia #$id ya no existe.");
         }
+        return Respuesta::redireccion('index.php');
     }
-    
-    
 
+    public function eliminar(array $formulario): Respuesta
+    {
+        $id = self::id($formulario);
+        if ($id === null) {
+            return self::solicitudInvalida();
+        }
+
+        if ($this->modelo->eliminar($id)) {
+            $this->flash->exito("Denuncia #$id eliminada.");
+        } else {
+            $this->flash->error("La denuncia #$id ya no existe.");
+        }
+        return Respuesta::redireccion('index.php');
+    }
+
+    private static function id(array $formulario): ?int
+    {
+        $id = filter_var($formulario['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        return $id === false ? null : $id;
+    }
+
+    private static function solicitudInvalida(): Respuesta
+    {
+        return Respuesta::vista('error', [
+            'titulo' => 'Solicitud inválida',
+            'mensaje' => 'Falta el número de la denuncia o no es válido.',
+        ], 400);
+    }
 }
-
-?>
